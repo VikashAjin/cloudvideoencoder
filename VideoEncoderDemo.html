@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VidEncode — Video Encoder Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #f7f6f3;
+    --surface:  #ffffff;
+    --border:   #e4e2dc;
+    --border2:  #d0cec6;
+    --text:     #1a1917;
+    --muted:    #8a8780;
+    --subtle:   #b5b3ac;
+    --accent:   #1a6cf0;
+    --acc-bg:   #eef4ff;
+    --acc-bdr:  #c2d8ff;
+    --success:  #1a7a4a;
+    --suc-bg:   #edf7f2;
+    --suc-bdr:  #b8e3cf;
+    --warn:     #92600a;
+    --warn-bg:  #fef8ec;
+    --warn-bdr: #f0d8a0;
+    --mono:     'DM Mono', monospace;
+    --sans:     'DM Sans', sans-serif;
+    --r:        8px;
+    --r-lg:     12px;
+  }
+
+  html { font-size: 14px; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-weight: 400;
+    min-height: 100vh;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── TOPBAR ── */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    height: 52px;
+    display: flex;
+    align-items: center;
+    padding: 0 32px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .logo {
+    font-family: var(--mono);
+    font-weight: 500;
+    font-size: 15px;
+    letter-spacing: -0.3px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .header-meta {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  .header-tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 3px 8px;
+  }
+  .instance-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--success);
+  }
+  .instance-pill::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--success);
+    animation: blink 2.4s ease-in-out infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  /* ── LAYOUT ── */
+  .wrap {
+    max-width: 1060px;
+    margin: 0 auto;
+    padding: 36px 32px;
+    display: grid;
+    grid-template-columns: 1fr 296px;
+    gap: 28px;
+    align-items: start;
+  }
+
+  /* ── SECTION HEADING ── */
+  .sh {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--subtle);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .sh::after { content:''; flex:1; height:1px; background:var(--border); }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    overflow: hidden;
+  }
+  .card-body { padding: 20px; }
+
+  /* ── DROP ZONE ── */
+  .dropzone {
+    border: 1.5px dashed var(--border2);
+    border-radius: var(--r-lg);
+    padding: 40px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .18s, background .18s;
+    background: var(--surface);
+    margin-bottom: 20px;
+  }
+  .dropzone:hover { border-color: var(--accent); background: var(--acc-bg); }
+  .dropzone.over  { border-color: var(--accent); background: var(--acc-bg); border-style: solid; }
+  .dropzone.filled { border-color: var(--accent); border-style: solid; background: var(--acc-bg); }
+
+  .dz-glyph {
+    width: 44px; height: 44px;
+    border-radius: var(--r);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 14px;
+    font-size: 20px;
+    transition: background .18s, border-color .18s;
+  }
+  .dropzone.filled .dz-glyph { background: var(--acc-bg); border-color: var(--acc-bdr); }
+  .dz-main { font-size: 14px; font-weight: 500; color: var(--text); margin-bottom: 4px; }
+  .dz-sub  { font-size: 12px; color: var(--muted); }
+  .dz-filename { font-family: var(--mono); font-size: 13px; color: var(--accent); font-weight: 500; }
+  .dz-filesize { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  .fmt-pills {
+    display: flex; gap: 5px; justify-content: center; flex-wrap: wrap; margin-top: 14px;
+  }
+  .fmt-pill {
+    font-family: var(--mono); font-size: 10px; letter-spacing: .4px;
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 4px; padding: 2px 7px; color: var(--muted);
+  }
+  input[type=file] { display: none; }
+
+  /* ── SETTINGS ── */
+  .settings-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .field label {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--mono);
+    letter-spacing: .4px;
+    margin-bottom: 5px;
+  }
+  .field select {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 7px 10px;
+    outline: none;
+    appearance: none;
+    cursor: pointer;
+    transition: border-color .15s;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238a8780'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    padding-right: 28px;
+  }
+  .field select:focus { border-color: var(--accent); }
+
+  /* ── ENCODE BUTTON ── */
+  .encode-btn {
+    width: 100%;
+    background: var(--text);
+    color: var(--surface);
+    border: none;
+    border-radius: var(--r);
+    padding: 11px 20px;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity .15s, transform .1s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    letter-spacing: .1px;
+  }
+  .encode-btn:hover:not(:disabled) { opacity: .88; }
+  .encode-btn:active:not(:disabled) { transform: scale(.99); }
+  .encode-btn:disabled { opacity: .3; cursor: not-allowed; }
+  .btn-arrow { font-size: 16px; line-height: 1; }
+
+  /* ── JOB LIST ── */
+  .jobs-wrap { margin-top: 28px; }
+  .job-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .job {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    padding: 14px 16px;
+    animation: slidein .22s ease;
+  }
+  @keyframes slidein { from{opacity:0;transform:translateY(-5px)} to{opacity:1;transform:translateY(0)} }
+
+  .job-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .job-icon {
+    width: 34px; height: 34px;
+    border-radius: var(--r);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .job-info { flex: 1; min-width: 0; }
+  .job-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 2px;
+  }
+  .job-meta {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* badges */
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-family: var(--mono); font-size: 10px; font-weight: 500;
+    letter-spacing: .3px;
+    padding: 3px 8px; border-radius: 5px;
+    flex-shrink: 0; white-space: nowrap;
+  }
+  .badge-queued  { background: var(--warn-bg);  color: var(--warn);    border: 1px solid var(--warn-bdr); }
+  .badge-enc     { background: var(--acc-bg);   color: var(--accent);  border: 1px solid var(--acc-bdr); }
+  .badge-done    { background: var(--suc-bg);   color: var(--success); border: 1px solid var(--suc-bdr); }
+  .badge-failed  { background: #fff0f0; color: #b91c1c; border: 1px solid #fecaca; }
+  .badge-dot { width:5px; height:5px; border-radius:50%; background:currentColor; }
+  .badge-enc .badge-dot { animation: blink 1s infinite; }
+
+  /* progress */
+  .prog-label {
+    display: flex; justify-content: space-between;
+    font-family: var(--mono); font-size: 11px; color: var(--muted);
+    margin-bottom: 5px;
+  }
+  .prog-bg {
+    height: 3px; background: var(--bg); border-radius: 2px; overflow: hidden;
+  }
+  .prog-fill {
+    height: 100%; border-radius: 2px;
+    transition: width .3s ease;
+  }
+
+  /* download */
+  .dl-row { margin-top: 10px; display: flex; align-items: center; gap: 12px; }
+  .dl-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: var(--mono); font-size: 11px; font-weight: 500;
+    color: var(--success);
+    background: var(--suc-bg);
+    border: 1px solid var(--suc-bdr);
+    border-radius: var(--r);
+    padding: 5px 12px;
+    cursor: pointer;
+    transition: opacity .15s;
+    text-decoration: none;
+  }
+  .dl-btn:hover { opacity: .75; }
+  .dl-out-info { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+  .empty-msg {
+    padding: 32px 20px;
+    text-align: center;
+    color: var(--subtle);
+    font-size: 13px;
+    border: 1px dashed var(--border);
+    border-radius: var(--r-lg);
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar { display: flex; flex-direction: column; gap: 20px; }
+
+  /* stats */
+  .stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 14px;
+  }
+  .stat-val { font-size: 24px; font-weight: 500; color: var(--text); line-height: 1; font-family: var(--mono); }
+  .stat-val.blue { color: var(--accent); }
+  .stat-val.green { color: var(--success); }
+  .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  /* ec2 info */
+  .info-list { }
+  .info-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .info-row:last-child { border-bottom: none; }
+  .info-key { color: var(--muted); font-family: var(--mono); font-size: 11px; }
+  .info-val { font-family: var(--mono); font-size: 11px; color: var(--text); text-align: right; }
+  .info-val.blue { color: var(--accent); }
+  .info-val.green { color: var(--success); }
+
+  /* cpu meters */
+  .meter-row { margin-bottom: 12px; }
+  .meter-row:last-child { margin-bottom: 0; }
+  .meter-label {
+    display: flex; justify-content: space-between;
+    font-family: var(--mono); font-size: 11px; color: var(--muted);
+    margin-bottom: 5px;
+  }
+  .meter-bg { height: 4px; background: var(--bg); border-radius: 2px; overflow: hidden; }
+  .meter-fill { height: 100%; border-radius: 2px; transition: width 1.2s ease; }
+
+  /* log */
+  .log-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    padding: 10px 12px;
+    height: 120px;
+    overflow-y: auto;
+    line-height: 1.7;
+  }
+  .log-box::-webkit-scrollbar { width: 4px; }
+  .log-box::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+  .log-ts { color: var(--subtle); margin-right: 6px; }
+  .log-acc { color: var(--accent); }
+  .log-ok  { color: var(--success); }
+
+  /* toast */
+  #toast {
+    position: fixed; bottom: 22px; right: 22px;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: var(--r);
+    padding: 10px 16px;
+    font-size: 12px; color: var(--text);
+    display: flex; align-items: center; gap: 8px;
+    opacity: 0; transform: translateY(12px);
+    transition: opacity .25s, transform .25s;
+    pointer-events: none; z-index: 200;
+    max-width: 300px;
+    box-shadow: 0 4px 20px rgba(0,0,0,.09);
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+  .toast-pip { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+
+  /* download modal */
+  #dlModal {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(26,25,23,.45);
+    z-index: 300;
+    align-items: center; justify-content: center;
+  }
+  #dlModal.show { display: flex; }
+  .modal-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    padding: 28px;
+    width: 380px;
+    max-width: calc(100vw - 40px);
+    animation: modalpop .18s ease;
+  }
+  @keyframes modalpop { from{opacity:0;transform:scale(.96)} to{opacity:1;transform:scale(1)} }
+  .modal-title { font-size: 15px; font-weight: 500; margin-bottom: 6px; }
+  .modal-sub { font-size: 13px; color: var(--muted); margin-bottom: 20px; line-height: 1.6; }
+  .modal-detail {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: var(--r); padding: 12px;
+    font-family: var(--mono); font-size: 11px; color: var(--muted);
+    line-height: 2; margin-bottom: 20px;
+  }
+  .modal-detail span { color: var(--text); }
+  .modal-close {
+    width: 100%; background: var(--text); color: var(--surface);
+    border: none; border-radius: var(--r); padding: 10px;
+    font-family: var(--sans); font-size: 13px; font-weight: 500;
+    cursor: pointer; transition: opacity .15s;
+  }
+  .modal-close:hover { opacity: .85; }
+
+  @media (max-width: 720px) {
+    .wrap { grid-template-columns: 1fr; padding: 20px 16px; gap: 20px; }
+    .settings-grid { grid-template-columns: 1fr 1fr; }
+    header { padding: 0 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    VidEncode
+  </div>
+  <div class="header-meta">
+    <div class="instance-pill">EC2 running</div>
+    <div class="header-tag">ap-south-1</div>
+    <div class="header-tag">Demo mode</div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- ── LEFT COLUMN ── -->
+  <div>
+
+    <!-- Drop zone -->
+    <div class="sh">Upload</div>
+    <div class="dropzone" id="dz">
+      <div class="dz-glyph">&#x1F4F9;</div>
+      <div class="dz-main" id="dzMain">Drop a video file here</div>
+      <div class="dz-sub" id="dzSub">or click to browse from your computer</div>
+      <div class="fmt-pills">
+        <span class="fmt-pill">MP4</span><span class="fmt-pill">MOV</span>
+        <span class="fmt-pill">AVI</span><span class="fmt-pill">MKV</span>
+        <span class="fmt-pill">WebM</span><span class="fmt-pill">FLV</span>
+      </div>
+    </div>
+    <input type="file" id="fileInput" accept="video/*">
+
+    <!-- Settings -->
+    <div class="sh">Encoding settings</div>
+    <div class="settings-grid">
+      <div class="field">
+        <label>Output format</label>
+        <select id="fmt">
+          <option value="mp4">MP4 (H.264)</option>
+          <option value="webm">WebM (VP9)</option>
+          <option value="mov">MOV (ProRes)</option>
+          <option value="mkv">MKV (H.265)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Resolution</label>
+        <select id="res">
+          <option value="480p">480p &mdash; SD</option>
+          <option value="720p" selected>720p &mdash; HD</option>
+          <option value="1080p">1080p &mdash; Full HD</option>
+          <option value="1440p">1440p &mdash; 2K</option>
+          <option value="4K">4K &mdash; UHD</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Quality (CRF)</label>
+        <select id="crf">
+          <option value="18">18 &mdash; high quality</option>
+          <option value="23" selected>23 &mdash; balanced</option>
+          <option value="28">28 &mdash; smaller file</option>
+          <option value="35">35 &mdash; compressed</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="encode-btn" id="encBtn" disabled>
+      <span id="encBtnTxt">Select a file to begin</span>
+      <span class="btn-arrow" id="encArrow" style="display:none">&rarr;</span>
+    </button>
+
+    <!-- Jobs -->
+    <div class="jobs-wrap">
+      <div class="sh" style="margin-top:28px">Jobs</div>
+      <div id="jobList">
+        <div class="empty-msg" id="emptyMsg">No encoding jobs yet. Upload a video above to get started.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── SIDEBAR ── -->
+  <div class="sidebar">
+
+    <!-- Stats -->
+    <div>
+      <div class="sh">Session</div>
+      <div class="stat-row">
+        <div class="stat-card">
+          <div class="stat-val" id="sTot">0</div>
+          <div class="stat-lbl">Total jobs</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val green" id="sDone">0</div>
+          <div class="stat-lbl">Completed</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val blue" id="sQueue">0</div>
+          <div class="stat-lbl">In progress</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="sSaved" style="font-size:18px">0 MB</div>
+          <div class="stat-lbl">Output size</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EC2 info -->
+    <div>
+      <div class="sh">EC2 instance</div>
+      <div class="card">
+        <div class="card-body" style="padding:0 16px">
+          <div class="info-list">
+            <div class="info-row">
+              <span class="info-key">Instance</span>
+              <span class="info-val green">i-0a3f7b2c1d9e4f5a6</span>
+            </div>
+            <div class="info-row">
+              <span class="info-key">Type</span>
+              <span class="info-val">t2.medium</span>
+            </div>
+            <div class="info-row">
+              <span class="info-key">AMI</span>
+              <span class="info-val">Amazon Linux 2023</span>
+            </div>
+            <div class="info-row">
+              <span class="info-key">Public IP</span>
+              <span class="info-val blue">13.233.47.182</span>
+            </div>
+            <div class="info-row">
+              <span class="info-key">IAM role</span>
+              <span class="info-val green">VideoEncoderEC2Role</span>
+            </div>
+            <div class="info-row">
+              <span class="info-key">S3 bucket</span>
+              <span class="info-val blue">video-encoder-bucket</span>
+            </div>
+            <div class="info-row">
+              <span class="info-key">FFmpeg</span>
+              <span class="info-val green">v6.1.1 ready</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Resource meters -->
+    <div>
+      <div class="sh">Resources</div>
+      <div class="card">
+        <div class="card-body">
+          <div class="meter-row">
+            <div class="meter-label">
+              <span>CPU</span>
+              <span id="cpuPct" style="color:var(--accent)">4%</span>
+            </div>
+            <div class="meter-bg">
+              <div class="meter-fill" id="cpuBar" style="width:4%;background:var(--accent)"></div>
+            </div>
+          </div>
+          <div class="meter-row">
+            <div class="meter-label">
+              <span>Memory</span>
+              <span id="memPct" style="color:var(--muted)">31%</span>
+            </div>
+            <div class="meter-bg">
+              <div class="meter-fill" id="memBar" style="width:31%;background:var(--border2)"></div>
+            </div>
+          </div>
+          <div class="meter-row">
+            <div class="meter-label">
+              <span>Disk (EBS)</span>
+              <span id="diskPct" style="color:var(--muted)">18%</span>
+            </div>
+            <div class="meter-bg">
+              <div class="meter-fill" id="diskBar" style="width:18%;background:var(--border2)"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FFmpeg log -->
+    <div>
+      <div class="sh">FFmpeg log</div>
+      <div class="log-box" id="logBox">
+        <div><span class="log-ts">[00:00:00]</span><span class="log-acc">ffmpeg v6.1.1 initialized</span></div>
+        <div><span class="log-ts">[00:00:00]</span>libx264 encoder loaded</div>
+        <div><span class="log-ts">[00:00:00]</span>libvpx-vp9 encoder loaded</div>
+        <div><span class="log-ts">[00:00:01]</span><span class="log-acc">Flask app listening :80</span></div>
+        <div><span class="log-ts">[00:00:01]</span>Boto3 connected to S3</div>
+        <div><span class="log-ts">[00:00:01]</span><span class="log-ok">Worker thread ready</span></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Download modal -->
+<div id="dlModal">
+  <div class="modal-box">
+    <div class="modal-title">Download ready</div>
+    <div class="modal-sub">
+      In the real application, this button would open a pre-signed Amazon S3 URL. The file is stored in your S3 bucket and expires after 1 hour.
+    </div>
+    <div class="modal-detail" id="modalDetail"></div>
+    <button class="modal-close" onclick="closeModal()">Close</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast">
+  <div class="toast-pip" id="toastPip"></div>
+  <span id="toastTxt"></span>
+</div>
+
+<script>
+(function () {
+
+const fileInput = document.getElementById('fileInput');
+const dz        = document.getElementById('dz');
+const encBtn    = document.getElementById('encBtn');
+const encBtnTxt = document.getElementById('encBtnTxt');
+const encArrow  = document.getElementById('encArrow');
+const logBox    = document.getElementById('logBox');
+
+let selectedFile = null;
+let jobs = [];
+let sessionStart = Date.now();
+
+// ── file handling ─────────────────────────────────────────────────────────────
+dz.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', e => { if (e.target.files[0]) pickFile(e.target.files[0]); });
+dz.addEventListener('dragover',  e => { e.preventDefault(); dz.classList.add('over'); });
+dz.addEventListener('dragleave', ()=> dz.classList.remove('over'));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('over');
+  if (e.dataTransfer.files[0]) pickFile(e.dataTransfer.files[0]);
+});
+
+function pickFile(f) {
+  selectedFile = f;
+  dz.classList.add('filled');
+  document.getElementById('dzMain').innerHTML = '<span class="dz-filename">' + truncate(f.name, 40) + '</span>';
+  document.getElementById('dzSub').innerHTML  = '<span class="dz-filesize">' + fmtSize(f.size) + ' &mdash; ready to encode</span>';
+  encBtn.disabled = false;
+  encBtnTxt.textContent = 'Start encoding';
+  encArrow.style.display = 'inline';
+  toast('File selected — configure settings and encode', 'acc');
+}
+
+// ── start encode ──────────────────────────────────────────────────────────────
+encBtn.addEventListener('click', () => {
+  if (!selectedFile) return;
+  const f   = selectedFile;
+  const fmt = document.getElementById('fmt').value;
+  const res = document.getElementById('res').value;
+  const crf = document.getElementById('crf').value;
+
+  selectedFile = null;
+  fileInput.value = '';
+  dz.classList.remove('filled');
+  document.getElementById('dzMain').textContent = 'Drop a video file here';
+  document.getElementById('dzMain').className   = 'dz-main';
+  document.getElementById('dzSub').textContent  = 'or click to browse from your computer';
+  encBtn.disabled = true;
+  encBtnTxt.textContent = 'Select a file to begin';
+  encArrow.style.display = 'none';
+
+  createJob(f, fmt, res, crf);
+});
+
+// ── job lifecycle ─────────────────────────────────────────────────────────────
+function uid() { return Math.random().toString(36).slice(2, 9); }
+
+function createJob(f, fmt, res, crf) {
+  const id  = uid();
+  const job = { id, name: f.name, sizeMB: (f.size / 1048576).toFixed(1), fmt, res, crf, status: 'queued', pct: 0, outMB: null };
+  jobs.unshift(job);
+  document.getElementById('emptyMsg') && document.getElementById('emptyMsg').remove();
+  insertJobRow(job);
+  updateStats();
+  log('[UPLOAD] ' + f.name + '  →  S3 uploads/' + id, 'acc');
+  toast('Job queued — encoding will start shortly', 'warn');
+  setCPU(5 + Math.random() * 8);
+  setTimeout(() => runJob(job), 700 + Math.random() * 600);
+}
+
+function insertJobRow(job) {
+  const el = document.createElement('div');
+  el.className = 'job';
+  el.id = 'job-' + job.id;
+  renderJobEl(el, job);
+  document.getElementById('jobList').prepend(el);
+}
+
+function renderJobEl(el, job) {
+  const encoderMap = { mp4:'libx264', webm:'libvpx-vp9', mov:'prores_ks', mkv:'libx265' };
+  const badge = {
+    queued:  '<span class="badge badge-queued">Queued</span>',
+    encoding:'<span class="badge badge-enc"><span class="badge-dot"></span>Encoding</span>',
+    done:    '<span class="badge badge-done">&#x2713; Done</span>',
+    failed:  '<span class="badge badge-failed">Failed</span>',
+  }[job.status];
+
+  let body = '';
+  if (job.status === 'encoding') {
+    body = `
+      <div class="prog-label">
+        <span>Encoding &mdash; ${encoderMap[job.fmt] || 'libx264'} ${job.res} CRF ${job.crf}</span>
+        <span id="pp-${job.id}">${job.pct}%</span>
+      </div>
+      <div class="prog-bg"><div class="prog-fill" id="pb-${job.id}" style="width:${job.pct}%;background:var(--accent)"></div></div>`;
+  } else if (job.status === 'done') {
+    body = `
+      <div class="prog-label">
+        <span>Complete</span><span style="color:var(--success)">100%</span>
+      </div>
+      <div class="prog-bg"><div class="prog-fill" style="width:100%;background:var(--success)"></div></div>
+      <div class="dl-row">
+        <button class="dl-btn" onclick="openDl('${job.id}')">&#x2B07; Download .${job.fmt}</button>
+        <span class="dl-out-info">${job.outMB} MB &middot; pre-signed S3 URL</span>
+      </div>`;
+  }
+
+  el.innerHTML = `
+    <div class="job-top">
+      <div class="job-icon">&#x1F3AC;</div>
+      <div class="job-info">
+        <div class="job-name">${truncate(job.name, 48)}</div>
+        <div class="job-meta">${job.sizeMB} MB &middot; .${job.fmt} &middot; ${job.res} &middot; CRF ${job.crf}</div>
+      </div>
+      ${badge}
+    </div>
+    ${body}`;
+}
+
+function runJob(job) {
+  job.status = 'encoding'; job.pct = 0;
+  const el = document.getElementById('job-' + job.id);
+  if (el) renderJobEl(el, job);
+  updateStats();
+  setCPU(55 + Math.random() * 30);
+  log('[START] ' + job.name + '  →  ' + job.res + ' .' + job.fmt + ' CRF=' + job.crf, 'acc');
+
+  const totalMs = 4500 + Math.random() * 7000;
+  const tickMs  = 180;
+  const steps   = Math.ceil(totalMs / tickMs);
+  let step = 0;
+
+  const iv = setInterval(() => {
+    step++;
+    job.pct = Math.min(99, Math.round(step / steps * 100));
+    const pb = document.getElementById('pb-' + job.id);
+    const pp = document.getElementById('pp-' + job.id);
+    if (pb) pb.style.width = job.pct + '%';
+    if (pp) pp.textContent = job.pct + '%';
+
+    if (step % 6 === 0) {
+      const fps   = (18 + Math.random() * 42).toFixed(0);
+      const speed = (0.7 + Math.random() * 2.8).toFixed(1);
+      log('[' + elapsed() + '] frame=' + (job.pct * 14) + '  fps=' + fps + '  speed=' + speed + 'x');
+    }
+
+    if (step >= steps) { clearInterval(iv); finishJob(job); }
+  }, tickMs);
+}
+
+function finishJob(job) {
+  job.status = 'done';
+  job.pct    = 100;
+  job.outMB  = (parseFloat(job.sizeMB) * (0.28 + Math.random() * 0.52)).toFixed(1);
+  const el   = document.getElementById('job-' + job.id);
+  if (el) renderJobEl(el, job);
+  updateStats();
+  setCPU(4 + Math.random() * 7);
+  log('[DONE] output/' + job.id + '/out.' + job.fmt + '  (' + job.outMB + ' MB)', 'ok');
+  log('[S3] Pre-signed URL generated &mdash; expires 3600s', 'ok');
+  toast('&#x2713; Encoding complete: ' + truncate(job.name, 30), 'ok');
+}
+
+// ── download modal ────────────────────────────────────────────────────────────
+window.openDl = function(id) {
+  const job = jobs.find(j => j.id === id);
+  if (!job) return;
+  const url = 'https://video-encoder-bucket.s3.ap-south-1.amazonaws.com/output/' + id + '/' + job.name.replace(/\.[^.]+$/, '') + '.' + job.fmt + '?X-Amz-Expires=3600&X-Amz-Signature=...';
+  document.getElementById('modalDetail').innerHTML =
+    'File&#9;<span>' + job.name.replace(/\.[^.]+$/, '') + '.' + job.fmt + '</span><br>' +
+    'Size&#9;<span>' + job.outMB + ' MB</span><br>' +
+    'Bucket&#9;<span>video-encoder-bucket</span><br>' +
+    'Key&#9;<span>output/' + id + '/</span><br>' +
+    'URL&#9;<span style="word-break:break-all;font-size:10px">' + url.slice(0,72) + '&hellip;</span>';
+  document.getElementById('dlModal').classList.add('show');
+};
+
+window.closeModal = function() {
+  document.getElementById('dlModal').classList.remove('show');
+};
+
+document.getElementById('dlModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// ── stats ─────────────────────────────────────────────────────────────────────
+function updateStats() {
+  document.getElementById('sTot').textContent   = jobs.length;
+  document.getElementById('sDone').textContent  = jobs.filter(j => j.status === 'done').length;
+  document.getElementById('sQueue').textContent = jobs.filter(j => j.status === 'encoding' || j.status === 'queued').length;
+  const saved = jobs.filter(j => j.outMB).reduce((a, j) => a + parseFloat(j.outMB), 0);
+  document.getElementById('sSaved').textContent = saved.toFixed(1) + ' MB';
+}
+
+// ── cpu ───────────────────────────────────────────────────────────────────────
+function setCPU(pct) {
+  const p   = Math.round(pct);
+  const col = p > 70 ? '#b91c1c' : p > 40 ? '#92600a' : 'var(--accent)';
+  document.getElementById('cpuPct').textContent  = p + '%';
+  document.getElementById('cpuPct').style.color  = col;
+  document.getElementById('cpuBar').style.width  = p + '%';
+  document.getElementById('cpuBar').style.background = col;
+  const mem = Math.min(82, 31 + p * 0.38);
+  document.getElementById('memPct').textContent  = Math.round(mem) + '%';
+  document.getElementById('memBar').style.width  = Math.round(mem) + '%';
+  const disk = Math.min(94, 18 + jobs.length * 2.5);
+  document.getElementById('diskPct').textContent = Math.round(disk) + '%';
+  document.getElementById('diskBar').style.width = Math.round(disk) + '%';
+}
+
+setInterval(() => {
+  if (!jobs.some(j => j.status === 'encoding')) setCPU(3 + Math.random() * 5);
+}, 3200);
+
+// ── log ───────────────────────────────────────────────────────────────────────
+function elapsed() {
+  const s   = Math.floor((Date.now() - sessionStart) / 1000);
+  const hh  = String(Math.floor(s / 3600)).padStart(2, '0');
+  const mm  = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+  const ss  = String(s % 60).padStart(2, '0');
+  return hh + ':' + mm + ':' + ss;
+}
+
+function log(msg, type) {
+  const line = document.createElement('div');
+  const cls  = type === 'acc' ? 'log-acc' : type === 'ok' ? 'log-ok' : '';
+  line.innerHTML = '<span class="log-ts">[' + elapsed() + ']</span>' + (cls ? '<span class="' + cls + '">' + msg + '</span>' : msg);
+  logBox.appendChild(line);
+  logBox.scrollTop = logBox.scrollHeight;
+}
+
+// ── toast ─────────────────────────────────────────────────────────────────────
+let toastTimer;
+function toast(msg, type) {
+  const el  = document.getElementById('toast');
+  const pip = document.getElementById('toastPip');
+  document.getElementById('toastTxt').innerHTML = msg;
+  pip.style.background = type === 'ok' ? 'var(--success)' : type === 'acc' ? 'var(--accent)' : 'var(--warn)';
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// ── helpers ───────────────────────────────────────────────────────────────────
+function truncate(s, n) { return s.length > n ? s.slice(0, n - 1) + '\u2026' : s; }
+function fmtSize(b)     { return b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : (b / 1024).toFixed(0) + ' KB'; }
+
+})();
+</script>
+</body>
+</html>
