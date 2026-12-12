@@ -1,0 +1,10 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+.env
+*.pem
+/tmp/
+*.log
+nohup.out
+.DS_Store
